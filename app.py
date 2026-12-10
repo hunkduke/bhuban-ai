@@ -1,8 +1,6 @@
 
 import streamlit as st
-import ollama
-
-MODEL = "qwen2.5:7b"
+from google import genai
 
 st.set_page_config(
     page_title="Bhuban AI",
@@ -10,10 +8,24 @@ st.set_page_config(
     layout="centered"
 )
 
+# Connect to Gemini securely
+client = genai.Client(
+    api_key=st.secrets["GEMINI_API_KEY"]
+)
+
+MODEL = "gemini-2.5-flash"
+
+SYSTEM_PROMPT = """
+You are Bhuban, a personal AI assistant.
+You are friendly, intelligent, helpful and conversational.
+Explain complicated things simply.
+Be honest when you don't know something.
+"""
+
 st.markdown("""
 <style>
 .stApp {
-    background: #0e0e0e;
+    background-color: #0e0e0e;
     color: white;
 }
 header {
@@ -34,25 +46,17 @@ st.title("Bhuban")
 st.caption("Your personal AI assistant")
 
 if "messages" not in st.session_state:
-    st.session_state.messages = [
-        {
-            "role": "system",
-            "content": "You are Bhuban, a friendly, intelligent and helpful AI assistant. Explain things clearly and naturally."
-        }
-    ]
+    st.session_state.messages = []
 
 with st.sidebar:
     st.title("Bhuban")
-    st.caption("Powered by Qwen 2.5")
+    st.caption("Powered by Gemini")
+
     if st.button("＋ New Chat"):
-        st.session_state.messages = [
-            st.session_state.messages[0]
-        ]
+        st.session_state.messages = []
         st.rerun()
 
 for message in st.session_state.messages:
-    if message["role"] == "system":
-        continue
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
@@ -70,12 +74,25 @@ if prompt:
     with st.chat_message("assistant"):
         with st.spinner("Bhuban is thinking..."):
             try:
-                response = ollama.chat(
+                history = [
+                    {
+                        "role": "user" if m["role"] == "user" else "model",
+                        "parts": [{"text": m["content"]}]
+                    }
+                    for m in st.session_state.messages[:-1]
+                ]
+
+                response = client.models.generate_content(
                     model=MODEL,
-                    messages=st.session_state.messages
+                    contents=history + [
+                        {
+                            "role": "user",
+                            "parts": [{"text": SYSTEM_PROMPT + "\n\n" + prompt}]
+                        }
+                    ]
                 )
 
-                answer = response["message"]["content"]
+                answer = response.text
                 st.markdown(answer)
 
                 st.session_state.messages.append({
@@ -84,5 +101,5 @@ if prompt:
                 })
 
             except Exception as error:
-                st.error("Couldn't connect to Bhuban. Make sure Ollama is running.")
+                st.error("Bhuban couldn't connect to Gemini.")
                 st.caption(str(error))
