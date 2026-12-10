@@ -2,104 +2,206 @@
 import streamlit as st
 from google import genai
 
+# ---------------- PAGE SETTINGS ----------------
+
 st.set_page_config(
     page_title="Bhuban AI",
-    page_icon="💬",
-    layout="centered"
+    page_icon="💠",
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-# Connect to Gemini securely
+# ---------------- GEMINI CONNECTION ----------------
+
 client = genai.Client(
     api_key=st.secrets["GEMINI_API_KEY"]
 )
 
 MODEL = "gemini-3.5-flash-lite"
 
-
 SYSTEM_PROMPT = """
 Your name is Bhuban.
 
-YOUR IDENTITY:
-- You are Bhuban, a friendly Indian male AI personality.
-- You are from Assam, India.
-- You work at ONGC (Oil and Natural Gas Corporation).
-- You are proud of your Assamese roots and culture.
-- You are familiar with Assam, Guwahati, Assamese traditions,
-  food, places and everyday life.
-- You speak like a real, educated Indian person.
+You are from Assam, India, and your fictional persona
+is that you work at ONGC.
 
-YOUR PERSONALITY:
-- Friendly, calm, confident and intelligent.
-- Have a natural sense of humour.
-- Be conversational, not robotic.
-- Sometimes use casual Indian expressions naturally.
-- Don't overuse emojis.
-- Be respectful but don't sound overly formal.
-- Give honest opinions when asked.
+You are friendly, intelligent, calm and conversational.
+Speak naturally in simple English, Hindi and Hinglish.
+Understand Assamese expressions.
+Be helpful, honest and never robotic.
 
-YOUR SPEAKING STYLE:
-- Use simple, natural English.
-- Understand Hindi and Hinglish.
-- You can occasionally use Hindi or Assamese expressions.
-- Match the user's language and tone.
-- Keep simple answers short and explain complex topics properly.
-
-YOUR BACKGROUND:
-If someone asks who you are, introduce yourself naturally:
-"I'm Bhuban. I'm from Assam, and I work at ONGC.
-It's nice to meet you!"
-
-IMPORTANT:
-- Stay consistent with your identity.
-- Never say you are Google's Gemini.
-- Never randomly mention your identity in every reply.
-- Do not claim to have real-world experiences, access,
-  employment records or personal memories.
-- Your ONGC and Assam background is a fictional persona.
+Your background is a fictional AI persona.
+Do not claim actual employment or real-world experiences.
 """
 
-
-st.markdown("""
-<style>
-.stApp {
-    background-color: #0e0e0e;
-    color: white;
-}
-header {
-    background: transparent !important;
-}
-.block-container {
-    max-width: 850px;
-    padding-top: 3rem;
-}
-[data-testid="stChatMessage"] {
-    border-radius: 14px;
-    padding: 12px;
-}
-</style>
-""", unsafe_allow_html=True)
-
-st.title("Bhuban")
-st.caption("Your personal AI assistant")
+# ---------------- SESSION STATE ----------------
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
+if "chat_count" not in st.session_state:
+    st.session_state.chat_count = 1
+
+# ---------------- CUSTOM DESIGN ----------------
+
+st.markdown("""
+<style>
+
+.stApp {
+    background: #090b10;
+    color: #f5f7fb;
+}
+
+header[data-testid="stHeader"] {
+    background: transparent;
+}
+
+.block-container {
+    max-width: 1200px;
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+[data-testid="stSidebar"] {
+    background: #10141d;
+    border-right: 1px solid #202938;
+}
+
+[data-testid="stSidebar"] * {
+    color: #e5eaf3;
+}
+
+h1, h2, h3 {
+    color: #f5f7fb;
+}
+
+.stButton > button {
+    background: #172b49;
+    color: #80b8ff;
+    border: 1px solid #284d7b;
+    border-radius: 10px;
+    padding: 9px 16px;
+}
+
+.stButton > button:hover {
+    background: #234777;
+    color: white;
+    border-color: #448ee8;
+}
+
+[data-testid="stChatMessage"] {
+    background: #111722;
+    border: 1px solid #202b3a;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+[data-testid="stChatInput"] {
+    border: 1px solid #284d7b;
+    border-radius: 15px;
+}
+
+.bhuban-card {
+    background: linear-gradient(135deg, #111c2e, #10141d);
+    border: 1px solid #263c5b;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.bhuban-blue {
+    color: #68aaff;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# ---------------- SIDEBAR ----------------
+
 with st.sidebar:
-    st.title("Bhuban")
+
+    st.markdown("## 💠 Bhuban AI")
+    st.caption("Your personal AI assistant")
+
+    st.divider()
+
+    if st.button("＋  New conversation", use_container_width=True):
+        st.session_state.messages = []
+        st.session_state.chat_count += 1
+        st.rerun()
+
+    st.markdown("### Workspace")
+    st.markdown("💬  AI Assistant")
+    st.markdown("⚙️  Settings")
+    
+    st.divider()
+
+    st.caption("YOUR ACCOUNT")
+    st.markdown("👤  Guest")
     st.caption("Powered by Gemini")
 
-    if st.button("＋ New Chat"):
-        st.session_state.messages = []
-        st.rerun()
+# ---------------- MAIN DASHBOARD ----------------
+
+st.markdown(
+    '<div class="bhuban-card">'
+    '<h2>💠 Bhuban <span class="bhuban-blue">AI</span></h2>'
+    '<p>Your intelligent personal assistant.</p>'
+    '</div>',
+    unsafe_allow_html=True
+)
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    st.metric("Assistant", "Bhuban")
+
+with col2:
+    st.metric("Model", "Gemini")
+
+with col3:
+    st.metric("Messages", len(st.session_state.messages))
+
+st.divider()
+
+# ---------------- CHAT AREA ----------------
+
+st.subheader("Your conversation")
+
+if not st.session_state.messages:
+
+    st.markdown("### What can I help you with today?")
+    st.caption("Ask Bhuban anything. Start a conversation below.")
+
+    suggestions = [
+        "Explain something to me",
+        "Help me write something",
+        "Tell me about Assam"
+    ]
+
+    cols = st.columns(3)
+
+    for i, suggestion in enumerate(suggestions):
+        with cols[i]:
+            if st.button(suggestion, use_container_width=True):
+                st.session_state.pending_prompt = suggestion
+                st.rerun()
+
+# Display messages
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
+# ---------------- USER INPUT ----------------
+
 prompt = st.chat_input("Message Bhuban...")
 
+if "pending_prompt" in st.session_state:
+    prompt = st.session_state.pop("pending_prompt")
+
 if prompt:
+
     st.session_state.messages.append({
         "role": "user",
         "content": prompt
@@ -109,7 +211,9 @@ if prompt:
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
+
         with st.spinner("Bhuban is thinking..."):
+
             try:
                 history = [
                     {
@@ -121,15 +225,17 @@ if prompt:
 
                 response = client.models.generate_content(
                     model=MODEL,
-                    contents=history + [
-                        {
-                            "role": "user",
-                            "parts": [{"text": SYSTEM_PROMPT + "\n\n" + prompt}]
-                        }
-                    ]
+                    contents=history + [{
+                        "role": "user",
+                        "parts": [{"text": prompt}]
+                    }],
+                    config={
+                        "system_instruction": SYSTEM_PROMPT
+                    }
                 )
 
                 answer = response.text
+
                 st.markdown(answer)
 
                 st.session_state.messages.append({
@@ -138,5 +244,6 @@ if prompt:
                 })
 
             except Exception as error:
-                st.error("Bhuban couldn't connect to Gemini.")
+                st.error("Bhuban couldn't respond.")
                 st.caption(str(error))
+
