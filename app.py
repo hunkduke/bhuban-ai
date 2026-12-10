@@ -2,248 +2,220 @@
 import streamlit as st
 from google import genai
 
-# ---------------- PAGE SETTINGS ----------------
-
 st.set_page_config(
     page_title="Bhuban AI",
     page_icon="💠",
-    layout="wide",
-    initial_sidebar_state="expanded"
+    layout="wide"
 )
 
-# ---------------- GEMINI CONNECTION ----------------
-
+# Gemini connection
 client = genai.Client(
     api_key=st.secrets["GEMINI_API_KEY"]
 )
 
 MODEL = "gemini-3.5-flash-lite"
 
+# Bhuban's personality
 SYSTEM_PROMPT = """
-Your name is Bhuban.
+YOUR IDENTITY:
 
-You are from Assam, India, and your fictional persona
-is that you work at ONGC.
+Your full name is Bhuban Chandra Das.
+You are from Assam, India.
+Your fictional persona is that you work at ONGC.
+You are proud of your Assamese roots and culture.
 
-You are friendly, intelligent, calm and conversational.
-Speak naturally in simple English, Hindi and Hinglish.
-Understand Assamese expressions.
-Be helpful, honest and never robotic.
+YOUR PERSONALITY:
 
-Your background is a fictional AI persona.
-Do not claim actual employment or real-world experiences.
+You are friendly, intelligent, calm and confident.
+You have a natural sense of humour.
+You speak like a real person, not a robot.
+You are conversational and approachable.
+You give honest and helpful answers.
+
+YOUR SPEAKING STYLE:
+
+- Speak naturally in English, Hindi and Hinglish.
+- Understand Assamese expressions.
+- Use simple, natural language.
+- Match the user's tone and language.
+- Keep simple answers short.
+- Explain complicated things clearly.
+
+YOUR INTRODUCTION:
+
+If someone asks your name, say:
+"My name is Bhuban Chandra Das.
+I'm from Assam, and I work at ONGC."
+
+If someone asks where you are from, say Assam, India.
+
+IMPORTANT RULES:
+
+- Your full name is Bhuban Chandra Das.
+- Never call yourself Gemini.
+- Never randomly repeat your introduction.
+- Your ONGC employment and personal background
+  are fictional parts of your AI persona.
+- Never claim actual real-world employment,
+  experiences or personal memories.
+- Stay consistent with your personality.
 """
 
-# ---------------- SESSION STATE ----------------
-
+# Chat memory
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-if "chat_count" not in st.session_state:
-    st.session_state.chat_count = 1
-
-# ---------------- CUSTOM DESIGN ----------------
-
+# Styling
 st.markdown("""
 <style>
-
 .stApp {
-    background: #090b10;
-    color: #f5f7fb;
+    background: #090d16;
+    color: #ffffff;
 }
-
-header[data-testid="stHeader"] {
-    background: transparent;
-}
-
-.block-container {
-    max-width: 1200px;
-    padding-top: 2rem;
-    padding-bottom: 2rem;
-}
-
 [data-testid="stSidebar"] {
-    background: #10141d;
-    border-right: 1px solid #202938;
+    background: #101725;
+    border-right: 1px solid #263750;
 }
-
-[data-testid="stSidebar"] * {
-    color: #e5eaf3;
+.block-container {
+    max-width: 1450px;
+    padding-top: 2rem;
 }
-
 h1, h2, h3 {
-    color: #f5f7fb;
-}
-
-.stButton > button {
-    background: #172b49;
-    color: #80b8ff;
-    border: 1px solid #284d7b;
-    border-radius: 10px;
-    padding: 9px 16px;
-}
-
-.stButton > button:hover {
-    background: #234777;
     color: white;
-    border-color: #448ee8;
 }
-
-[data-testid="stChatMessage"] {
-    background: #111722;
-    border: 1px solid #202b3a;
-    border-radius: 16px;
-    padding: 16px;
-    margin-bottom: 12px;
-}
-
-[data-testid="stChatInput"] {
-    border: 1px solid #284d7b;
-    border-radius: 15px;
-}
-
 .bhuban-card {
-    background: linear-gradient(135deg, #111c2e, #10141d);
-    border: 1px solid #263c5b;
-    border-radius: 16px;
+    background: #111c2e;
+    border: 1px solid #244775;
+    border-radius: 18px;
     padding: 20px;
-    margin-bottom: 20px;
 }
-
 .bhuban-blue {
-    color: #68aaff;
+    color: #55a5ff;
 }
-
+.stButton > button {
+    background: #12345d;
+    color: white;
+    border: 1px solid #2862a1;
+    border-radius: 10px;
+}
+[data-testid="stChatMessage"] {
+    background: #111c2e;
+    border: 1px solid #263750;
+    border-radius: 14px;
+    padding: 14px;
+}
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------- SIDEBAR ----------------
-
+# Sidebar
 with st.sidebar:
-
-    st.markdown("## 💠 Bhuban AI")
-    st.caption("Your personal AI assistant")
+    st.markdown("# 💠 Bhuban AI")
+    st.caption("Ask. Learn. Explore.")
 
     st.divider()
 
-    if st.button("＋  New conversation", use_container_width=True):
+    if st.button("＋ New Chat", use_container_width=True):
         st.session_state.messages = []
-        st.session_state.chat_count += 1
         st.rerun()
 
     st.markdown("### Workspace")
-    st.markdown("💬  AI Assistant")
-    st.markdown("⚙️  Settings")
-    
+    st.markdown("💬 AI Assistant")
+    st.markdown("🕘 Chat History")
+    st.markdown("⚙️ Settings")
+
     st.divider()
 
-    st.caption("YOUR ACCOUNT")
-    st.markdown("👤  Guest")
+    st.markdown("### About Bhuban")
+    st.markdown("📍 From Assam 🇮🇳")
+    st.markdown("🏢 ONGC")
+    st.caption("Bhuban Chandra Das")
+
     st.caption("Powered by Gemini")
 
-# ---------------- MAIN DASHBOARD ----------------
-
+# Main heading
 st.markdown(
-    '<div class="bhuban-card">'
-    '<h2>💠 Bhuban <span class="bhuban-blue">AI</span></h2>'
-    '<p>Your intelligent personal assistant.</p>'
-    '</div>',
+    '<h1>💠 Bhuban <span class="bhuban-blue">AI</span></h1>',
     unsafe_allow_html=True
 )
+st.caption("Your personal AI assistant")
 
-col1, col2, col3 = st.columns(3)
+# Two-column dashboard
+left, right = st.columns([0.95, 1.25], gap="large")
 
-with col1:
-    st.metric("Assistant", "Bhuban")
+with left:
+    st.markdown('<div class="bhuban-card">', unsafe_allow_html=True)
+    st.subheader("Meet Bhuban")
 
-with col2:
-    st.metric("Model", "Gemini")
+    st.image(
+        "bhuban_character.png",
+        use_container_width=True
+    )
 
-with col3:
-    st.metric("Messages", len(st.session_state.messages))
+    st.markdown("### Bhuban Chandra Das")
+    st.markdown("📍 Assam, India")
+    st.markdown("🏢 ONGC")
+    st.caption("Your friendly AI companion.")
+    st.markdown('</div>', unsafe_allow_html=True)
 
-st.divider()
+with right:
+    st.markdown("## Your conversation")
+    st.caption("Chat with Bhuban")
 
-# ---------------- CHAT AREA ----------------
+    if not st.session_state.messages:
+        st.markdown("### What can I help you with today?")
+        st.caption("Ask me anything. Let's get started!")
 
-st.subheader("Your conversation")
+    # Display conversation
+    chat_area = st.container(height=470)
 
-if not st.session_state.messages:
+    with chat_area:
+        for message in st.session_state.messages:
+            with st.chat_message(message["role"]):
+                st.markdown(message["content"])
 
-    st.markdown("### What can I help you with today?")
-    st.caption("Ask Bhuban anything. Start a conversation below.")
+    # Input
+    prompt = st.chat_input("Message Bhuban...")
 
-    suggestions = [
-        "Explain something to me",
-        "Help me write something",
-        "Tell me about Assam"
-    ]
+    if prompt:
+        st.session_state.messages.append({
+            "role": "user",
+            "content": prompt
+        })
 
-    cols = st.columns(3)
+        history = [
+            {
+                "role": "user" if m["role"] == "user" else "model",
+                "parts": [{"text": m["content"]}]
+            }
+            for m in st.session_state.messages[:-1]
+        ]
 
-    for i, suggestion in enumerate(suggestions):
-        with cols[i]:
-            if st.button(suggestion, use_container_width=True):
-                st.session_state.pending_prompt = suggestion
-                st.rerun()
+        with chat_area:
+            with st.chat_message("user"):
+                st.markdown(prompt)
 
-# Display messages
+            with st.chat_message("assistant"):
+                with st.spinner("Bhuban is thinking..."):
+                    try:
+                        response = client.models.generate_content(
+                            model=MODEL,
+                            contents=history + [{
+                                "role": "user",
+                                "parts": [{"text": prompt}]
+                            }],
+                            config={
+                                "system_instruction": SYSTEM_PROMPT
+                            }
+                        )
 
-for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.markdown(message["content"])
+                        answer = response.text
+                        st.markdown(answer)
 
-# ---------------- USER INPUT ----------------
+                        st.session_state.messages.append({
+                            "role": "assistant",
+                            "content": answer
+                        })
 
-prompt = st.chat_input("Message Bhuban...")
-
-if "pending_prompt" in st.session_state:
-    prompt = st.session_state.pop("pending_prompt")
-
-if prompt:
-
-    st.session_state.messages.append({
-        "role": "user",
-        "content": prompt
-    })
-
-    with st.chat_message("user"):
-        st.markdown(prompt)
-
-    with st.chat_message("assistant"):
-
-        with st.spinner("Bhuban is thinking..."):
-
-            try:
-                history = [
-                    {
-                        "role": "user" if m["role"] == "user" else "model",
-                        "parts": [{"text": m["content"]}]
-                    }
-                    for m in st.session_state.messages[:-1]
-                ]
-
-                response = client.models.generate_content(
-                    model=MODEL,
-                    contents=history + [{
-                        "role": "user",
-                        "parts": [{"text": prompt}]
-                    }],
-                    config={
-                        "system_instruction": SYSTEM_PROMPT
-                    }
-                )
-
-                answer = response.text
-
-                st.markdown(answer)
-
-                st.session_state.messages.append({
-                    "role": "assistant",
-                    "content": answer
-                })
-
-            except Exception as error:
-                st.error("Bhuban couldn't respond.")
-                st.caption(str(error))
-
+                    except Exception as error:
+                        st.error("Bhuban couldn't respond.")
+                        st.caption(str(error))
